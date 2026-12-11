@@ -15,8 +15,9 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 
-# Generated tailored PDFs & local history
+# Generated tailored PDFs & uploaded session resumes
 output/
+data/uploaded_resumes/
 
 # Playwright / browser artifacts
 playwright-report/

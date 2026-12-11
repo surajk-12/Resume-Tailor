@@ -29,10 +29,55 @@ const viewMasterBtn = document.getElementById("view-master-btn");
 const masterModal = document.getElementById("master-modal");
 const closeModalBtn = document.getElementById("close-modal-btn");
 const masterJsonPre = document.getElementById("master-json-pre");
+const modalTitleEl = masterModal.querySelector(".modal-header h3");
 const toastContainer = document.getElementById("toast-container");
 
+const activeSourcePill = document.getElementById("active-source-pill");
+const activeSourceLabel = document.getElementById("active-source-label");
+const resumeUploadInput = document.getElementById("resume-upload-input");
+const uploadResumeBtn = document.getElementById("upload-resume-btn");
+const resetSourceBtn = document.getElementById("reset-source-btn");
+const sourceResumeNameEl = document.getElementById("source-resume-name");
+const sourceResumeSubEl = document.getElementById("source-resume-sub");
+
+const UPLOADED_STORAGE_KEY = "rt_active_uploaded_resume";
+let activeUploadedResume = null;
 let historyStack = [];
 let activePdfFilename = null;
+
+function setUploadedResumeState(info) {
+  activeUploadedResume = info;
+  if (info && info.resume_id) {
+    localStorage.setItem(UPLOADED_STORAGE_KEY, JSON.stringify(info));
+    activeSourcePill.classList.add("uploaded");
+    activeSourceLabel.textContent = `${info.filename} (Uploaded)`;
+    sourceResumeNameEl.textContent = `Uploaded: ${info.filename}`;
+    sourceResumeSubEl.textContent = info.candidate_name
+      ? `Candidate: ${info.candidate_name}`
+      : "Ready to tailor against JD";
+    resetSourceBtn.hidden = false;
+  } else {
+    localStorage.removeItem(UPLOADED_STORAGE_KEY);
+    activeSourcePill.classList.remove("uploaded");
+    activeSourceLabel.textContent = "data/master_resume.json";
+    sourceResumeNameEl.textContent = "Default: data/master_resume.json";
+    sourceResumeSubEl.textContent = "Or upload any resume to tailor it directly";
+    resetSourceBtn.hidden = true;
+  }
+}
+
+function restoreUploadedResumeState() {
+  try {
+    const raw = localStorage.getItem(UPLOADED_STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.resume_id && parsed.filename) {
+      setUploadedResumeState(parsed);
+    }
+  } catch {
+    localStorage.removeItem(UPLOADED_STORAGE_KEY);
+  }
+}
 
 function showToast(title, message, variant = "error", durationMs = 6500) {
   const toast = document.createElement("div");
@@ -273,7 +318,9 @@ function renderHistoryStack() {
     const metaRow = document.createElement("div");
     metaRow.className = "stack-card-meta";
     const timeText = formatTimestamp(item.created_at);
-    metaRow.textContent = [item.pdf_filename, timeText].filter(Boolean).join(" · ");
+    metaRow.textContent = [item.pdf_filename, item.resume_source, timeText]
+      .filter(Boolean)
+      .join(" · ");
 
     main.appendChild(titleRow);
     main.appendChild(metaRow);
@@ -431,17 +478,86 @@ clearJdBtn.addEventListener("click", () => {
   jdTextInput.focus();
 });
 
+uploadResumeBtn.addEventListener("click", () => {
+  resumeUploadInput.click();
+});
+
+resetSourceBtn.addEventListener("click", () => {
+  setUploadedResumeState(null);
+  resumeUploadInput.value = "";
+  showToast("Switched to Master JSON", "Now tailoring from data/master_resume.json.", "success", 3000);
+});
+
+resumeUploadInput.addEventListener("change", async () => {
+  const file = resumeUploadInput.files && resumeUploadInput.files[0];
+  if (!file) return;
+
+  uploadResumeBtn.disabled = true;
+  uploadResumeBtn.textContent = "Parsing...";
+  submitBtn.disabled = true;
+
+  try {
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const res = await fetch("/api/upload-resume", {
+      method: "POST",
+      body: formData,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const detail = data.detail || `Upload failed (HTTP ${res.status})`;
+      showToast(
+        res.status === 429 ? "Gemini Quota Hit (429)" : "Resume Upload Failed",
+        detail,
+        res.status === 429 ? "warn" : "error",
+        8000
+      );
+      return;
+    }
+
+    setUploadedResumeState({
+      resume_id: data.resume_id,
+      filename: data.filename,
+      candidate_name: data.candidate_name,
+    });
+    showToast(
+      "Resume Uploaded & Parsed",
+      `${data.filename} (${data.candidate_name}) is active for tailoring.`,
+      "success",
+      4500
+    );
+  } catch (err) {
+    showToast("Upload Error", err.message, "error");
+  } finally {
+    uploadResumeBtn.disabled = false;
+    uploadResumeBtn.textContent = "Upload Resume";
+    submitBtn.disabled = false;
+    resumeUploadInput.value = "";
+  }
+});
+
 viewMasterBtn.addEventListener("click", async () => {
   try {
-    const res = await fetch("/api/master-resume");
+    const query = activeUploadedResume && activeUploadedResume.resume_id
+      ? `?resume_id=${encodeURIComponent(activeUploadedResume.resume_id)}`
+      : "";
+    const res = await fetch(`/api/master-resume${query}`);
     if (!res.ok) {
-      throw new Error("Could not load master_resume.json");
+      const errData = await res.json().catch(() => ({}));
+      if (res.status === 404 && activeUploadedResume) {
+        setUploadedResumeState(null);
+      }
+      throw new Error(errData.detail || "Could not load active resume JSON");
     }
     const json = await res.json();
+    modalTitleEl.textContent = activeUploadedResume
+      ? `Uploaded Resume: ${activeUploadedResume.filename}`
+      : "data/master_resume.json";
     masterJsonPre.textContent = JSON.stringify(json, null, 2);
     masterModal.showModal();
   } catch (err) {
-    showToast("Failed to load Master Resume", err.message, "error");
+    showToast("Failed to load Resume JSON", err.message, "error");
   }
 });
 
@@ -480,6 +596,7 @@ form.addEventListener("submit", async (event) => {
         company_name: companyName || null,
         jd_url: jdUrl || null,
         jd_text: jdText || null,
+        resume_id: activeUploadedResume ? activeUploadedResume.resume_id : null,
       }),
     });
 
@@ -487,6 +604,9 @@ form.addEventListener("submit", async (event) => {
 
     if (!response.ok) {
       const detail = payload.detail || `Request failed (HTTP ${response.status})`;
+      if (response.status === 404 && activeUploadedResume) {
+        setUploadedResumeState(null);
+      }
       if (response.status === 429) {
         showToast("Gemini API Quota / Rate Limit Hit (429)", detail, "warn", 9000);
       } else if (response.status === 422) {
@@ -517,4 +637,5 @@ form.addEventListener("submit", async (event) => {
   }
 });
 
+restoreUploadedResumeState();
 loadHistoryStack();

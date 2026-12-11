@@ -933,3 +933,57 @@ textarea:focus {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* Source Resume Upload Box */
+.source-resume-box {
+  background: var(--bg-elevated);
+  border: 1px solid rgba(168, 85, 247, 0.22);
+  border-radius: var(--radius-md);
+  padding: 12px;
+}
+
+.source-resume-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.source-resume-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.source-resume-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.source-resume-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.source-resume-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.source-resume-actions .link-btn {
+  margin-bottom: 0;
+  color: #c4b5fd;
+}
+
+.source-pill.uploaded .dot {
+  background: var(--accent-mid);
+  box-shadow: 0 0 8px rgba(147, 51, 234, 0.7);
+}

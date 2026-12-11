@@ -3,18 +3,21 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from app.pdf_generator import OUTPUT_DIR, PDFGenerationError, generate_resume_pdf
+from app.resume_parser import ResumeParseError, parse_uploaded_resume
 from app.scraper import InvalidURLError, ScrapeBlockedError, scrape_job_description
 from app.tailor import (
     ConfigurationError,
@@ -33,6 +36,7 @@ load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_FILE = BASE_DIR / "data" / "master_resume.json"
+UPLOADED_DIR = BASE_DIR / "data" / "uploaded_resumes"
 STATIC_DIR = BASE_DIR / "static"
 HISTORY_FILE = OUTPUT_DIR / "history.json"
 MAX_HISTORY_ITEMS = 50
@@ -50,6 +54,7 @@ class TailorRequest(BaseModel):
     jd_url: str | None = None
     jd_text: str | None = None
     company_name: str | None = None
+    resume_id: str | None = None
 
 
 def _load_master_resume() -> dict[str, Any]:
@@ -65,6 +70,30 @@ def _load_master_resume() -> dict[str, Any]:
             status_code=500,
             detail=f"data/master_resume.json contains invalid JSON: {exc}",
         ) from exc
+
+
+def _resolve_resume_source(resume_id: str | None) -> tuple[dict[str, Any], str]:
+    """Load either an uploaded resume by ID or the default master_resume.json."""
+    if not resume_id or not resume_id.strip():
+        return _load_master_resume(), "data/master_resume.json"
+
+    cleaned_id = resume_id.strip()
+    if not re.fullmatch(r"[a-f0-9]{12}", cleaned_id):
+        raise HTTPException(status_code=400, detail="Invalid uploaded resume ID.")
+
+    target = UPLOADED_DIR / f"{cleaned_id}.json"
+    if not target.is_file():
+        raise HTTPException(
+            status_code=404,
+            detail="Uploaded resume not found. Please re-upload your resume or switch back to master_resume.json.",
+        )
+
+    try:
+        stored = json.loads(target.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise HTTPException(status_code=500, detail=f"Uploaded resume data is corrupted: {exc}") from exc
+
+    return stored["resume"], str(stored.get("filename") or "Uploaded Resume")
 
 
 def _load_history() -> list[dict[str, Any]]:
@@ -149,9 +178,51 @@ async def serve_dashboard() -> FileResponse:
 
 
 @app.get("/api/master-resume")
-async def get_master_resume() -> dict[str, Any]:
-    """Return the current source-of-truth master_resume.json."""
-    return _load_master_resume()
+async def get_master_resume(resume_id: str | None = None) -> dict[str, Any]:
+    """Return the active source resume JSON (uploaded resume if resume_id given, else master_resume.json)."""
+    resume_data, _ = _resolve_resume_source(resume_id)
+    return resume_data
+
+
+@app.post("/api/upload-resume")
+async def upload_resume(file: UploadFile = File(...)) -> dict[str, Any]:
+    """Upload and parse a user's resume (.pdf, .docx, .txt, .md, .json) for tailoring."""
+    filename = Path(file.filename or "resume.pdf").name
+    raw_bytes = await file.read()
+
+    try:
+        parsed_resume, parse_method = await parse_uploaded_resume(filename, raw_bytes)
+    except ResumeParseError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except ConfigurationError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    except QuotaExceededError as exc:
+        raise HTTPException(status_code=429, detail=str(exc)) from exc
+    except TailoringError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    UPLOADED_DIR.mkdir(parents=True, exist_ok=True)
+    resume_id = uuid.uuid4().hex[:12]
+    record = {
+        "resume_id": resume_id,
+        "filename": filename,
+        "uploaded_at": datetime.now(timezone.utc).isoformat(),
+        "parse_method": parse_method,
+        "resume": parsed_resume,
+    }
+    (UPLOADED_DIR / f"{resume_id}.json").write_text(
+        json.dumps(record, indent=2),
+        encoding="utf-8",
+    )
+
+    info = parsed_resume.get("personal_info") or parsed_resume.get("basics") or {}
+    return {
+        "resume_id": resume_id,
+        "filename": filename,
+        "candidate_name": info.get("name") or "Candidate",
+        "parse_method": parse_method,
+        "resume": parsed_resume,
+    }
 
 
 def _resolve_output_pdf(filename: str) -> Path:
@@ -240,11 +311,11 @@ async def tailor_and_export(payload: TailorRequest) -> dict[str, Any]:
             detail="Job Description text is too short. Please paste the full role description.",
         )
 
-    master_resume = _load_master_resume()
+    source_resume, resume_source_label = _resolve_resume_source(payload.resume_id)
 
     try:
         tailor_result = await tailor_resume(
-            master_resume=master_resume,
+            master_resume=source_resume,
             jd_text=jd_content,
             company_name=payload.company_name,
         )
@@ -266,6 +337,7 @@ async def tailor_and_export(payload: TailorRequest) -> dict[str, Any]:
     ats = tailor_result["ats_analysis"]
     result_payload: dict[str, Any] = {
         "company_name": (payload.company_name or "").strip() or "General",
+        "resume_source": resume_source_label,
         "created_at": datetime.now(timezone.utc).isoformat(),
         "has_preview": True,
         "match_score": ats["match_score"],

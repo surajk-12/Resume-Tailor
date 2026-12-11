@@ -365,12 +365,13 @@ def _assemble_grounded_resume(
     }
 
 
-async def tailor_resume(
-    master_resume: dict[str, Any],
-    jd_text: str,
-    company_name: str | None = None,
-) -> dict[str, Any]:
-    """Call Gemini with structured JSON output and exponential backoff on HTTP 429."""
+async def generate_structured_json(
+    system_instruction: str,
+    prompt: str,
+    schema_cls: type[BaseModel],
+    temperature: float = 0.2,
+) -> tuple[BaseModel, str]:
+    """Call Gemini with structured JSON output, 404/503 fallback, and 429 exponential backoff."""
     load_dotenv(override=True)
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key or api_key == "your_gemini_api_key_here":
@@ -381,21 +382,11 @@ async def tailor_resume(
     model_name = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
     client = genai.Client(api_key=api_key)
 
-    target_label = company_name.strip() if company_name and company_name.strip() else "Target Role"
-    prompt = (
-        f"Target Company / Role Label: {target_label}\n\n"
-        f"=== MASTER RESUME JSON (SINGLE SOURCE OF TRUTH) ===\n"
-        f"{json.dumps(master_resume, indent=2)}\n\n"
-        f"=== TARGET JOB DESCRIPTION ===\n"
-        f"{jd_text.strip()}\n\n"
-        "Generate the tailored resume JSON following all anti-hallucination and single-page constraints."
-    )
-
     config = types.GenerateContentConfig(
-        system_instruction=SYSTEM_INSTRUCTION,
+        system_instruction=system_instruction,
         response_mime_type="application/json",
-        response_schema=TailoredContentSchema,
-        temperature=0.2,
+        response_schema=schema_cls,
+        temperature=temperature,
     )
 
     last_error: Exception | None = None
@@ -447,9 +438,36 @@ async def tailor_resume(
         raise TailoringError(f"Empty response from Gemini API: {last_error}")
 
     try:
-        parsed = TailoredContentSchema.model_validate_json(response.text)
+        parsed = schema_cls.model_validate_json(response.text)
     except Exception as exc:
         raise TailoringError(f"Gemini returned invalid structured JSON: {exc}") from exc
+
+    return parsed, active_model
+
+
+async def tailor_resume(
+    master_resume: dict[str, Any],
+    jd_text: str,
+    company_name: str | None = None,
+) -> dict[str, Any]:
+    """Tailor a resume JSON against a job description with strict grounding."""
+    target_label = company_name.strip() if company_name and company_name.strip() else "Target Role"
+    prompt = (
+        f"Target Company / Role Label: {target_label}\n\n"
+        f"=== MASTER RESUME JSON (SINGLE SOURCE OF TRUTH) ===\n"
+        f"{json.dumps(master_resume, indent=2)}\n\n"
+        f"=== TARGET JOB DESCRIPTION ===\n"
+        f"{jd_text.strip()}\n\n"
+        "Generate the tailored resume JSON following all anti-hallucination and single-page constraints."
+    )
+
+    parsed, active_model = await generate_structured_json(
+        system_instruction=SYSTEM_INSTRUCTION,
+        prompt=prompt,
+        schema_cls=TailoredContentSchema,
+        temperature=0.2,
+    )
+    assert isinstance(parsed, TailoredContentSchema)
 
     grounded_resume = _assemble_grounded_resume(master_resume, parsed)
     return {

@@ -22,12 +22,12 @@
         </div>
       </div>
       <div class="topbar-actions">
-        <span class="source-pill" title="Single source of truth">
+        <span id="active-source-pill" class="source-pill" title="Active resume source">
           <span class="dot"></span>
-          data/master_resume.json
+          <span id="active-source-label">data/master_resume.json</span>
         </span>
         <button id="view-master-btn" type="button" class="btn-secondary">
-          Inspect Master JSON
+          Inspect Active JSON
         </button>
       </div>
     </div>
@@ -42,6 +42,33 @@
       </div>
 
       <form id="tailor-form" novalidate>
+        <div class="field-group source-resume-box">
+          <div class="label-row">
+            <label for="resume-upload-input">Source Resume</label>
+            <span class="optional">.pdf, .docx, .txt, .json</span>
+          </div>
+          <input
+            id="resume-upload-input"
+            type="file"
+            accept=".pdf,.docx,.txt,.md,.json"
+            hidden
+          />
+          <div class="source-resume-row">
+            <div class="source-resume-info">
+              <div id="source-resume-name" class="source-resume-name">Default: data/master_resume.json</div>
+              <div id="source-resume-sub" class="source-resume-sub">Or upload any resume to tailor it directly</div>
+            </div>
+            <div class="source-resume-actions">
+              <button id="upload-resume-btn" type="button" class="btn-secondary">
+                Upload Resume
+              </button>
+              <button id="reset-source-btn" type="button" class="link-btn" hidden>
+                Use Master
+              </button>
+            </div>
+          </div>
+        </div>
+
         <div class="field-group">
           <label for="company-name">Company / Platform &amp; Role <span class="optional">(optional)</span></label>
           <input
