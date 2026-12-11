@@ -1,0 +1,175 @@
+{
+  "personal_info": {
+    "name": "Suraj Kumar",
+    "title": "Software Developer (React.js | Python)",
+    "location": "Kurukshetra, India",
+    "phone": "+91 8528060424",
+    "email": "surajk85200@gmail.com",
+    "linkedin": "https://www.linkedin.com/in/suraj-kumar-141556214",
+    "github": "https://github.com/surajk-12"
+  },
+  "summary": "Software Developer with experience in React.js, Next.js, Python, and Odoo ERP. Skilled in building responsive user interfaces from Figma designs, integrating REST APIs, managing application state with Redux, and developing backend business logic using Python in Odoo. Experienced in working on enterprise applications, ERP systems, and CMS-driven platforms, with a strong focus on writing clean, scalable, and maintainable code.",
+  "skills": {
+    "languages": [
+      "JavaScript",
+      "Python",
+      "SQL"
+    ],
+    "frontend": [
+      "React.js",
+      "Next.js",
+      "HTML5",
+      "CSS3",
+      "Bootstrap",
+      "Tailwind CSS",
+      "CoreUI"
+    ],
+    "backend": [
+      "Python",
+      "Odoo ERP",
+      "REST APIs"
+    ],
+    "database": [
+      "PostgreSQL",
+      "MongoDB"
+    ],
+    "state_management": [
+      "Redux",
+      "Context API"
+    ],
+    "cms": [
+      "Strapi"
+    ],
+    "tools": [
+      "Git",
+      "GitHub",
+      "Jira",
+      "Postman",
+      "VS Code"
+    ],
+    "development_practices": [
+      "API Integration",
+      "Responsive Design",
+      "Debugging",
+      "Agile",
+      "Figma to Code"
+    ]
+  },
+  "experience": [
+    {
+      "company": "Digital Glyde",
+      "role": "Software Developer",
+      "duration": "Oct 2024 - Present",
+      "location": "Kurukshetra, India",
+      "projects": [
+        {
+          "name": "Digital Vercx - Work Order Management Platform",
+          "role": "React Developer",
+          "tech_stack": [
+            "React.js",
+            "Redux",
+            "REST APIs",
+            "Figma",
+            "Git",
+            "GitHub",
+            "Jira"
+          ],
+          "bullets": [
+            "Developed responsive user interfaces using React.js from Figma designs.",
+            "Integrated REST APIs, implemented reusable components, and managed application state using Redux.",
+            "Fixed production bugs, optimized performance, and enhanced existing features.",
+            "Collaborated with backend developers using Git, GitHub, and Jira in an Agile environment."
+          ]
+        },
+        {
+          "name": "Vercx Oilfield Management",
+          "role": "React Frontend Developer",
+          "tech_stack": [
+            "React.js",
+            "REST APIs"
+          ],
+          "bullets": [
+            "Developed dashboards and operational screens using React.js.",
+            "Integrated multiple REST APIs and implemented reusable UI components.",
+            "Built chat and notification interfaces and improved application performance.",
+            "Resolved frontend bugs and delivered new features based on business requirements."
+          ]
+        },
+        {
+          "name": "Odoo Customer Portal",
+          "role": "Python Developer",
+          "tech_stack": [
+            "Python",
+            "Odoo 18",
+            "XML",
+            "PostgreSQL"
+          ],
+          "bullets": [
+            "Developed and customized Odoo 18 modules using Python, XML, and PostgreSQL.",
+            "Implemented backend business logic, internal screens, and Cron Jobs.",
+            "Performed data migration, customized workflows, and resolved production issues.",
+            "Enhanced ERP functionality through debugging and feature development."
+          ]
+        },
+        {
+          "name": "LivesAlver",
+          "role": "React Frontend Developer",
+          "tech_stack": [
+            "React.js",
+            "Redux",
+            "REST APIs",
+            "Figma"
+          ],
+          "bullets": [
+            "Developed responsive React applications from Figma designs.",
+            "Integrated REST APIs and managed application state using Redux.",
+            "Built reusable components and optimized application performance.",
+            "Fixed frontend bugs and collaborated with backend developers."
+          ]
+        },
+        {
+          "name": "Next.js & Strapi CMS",
+          "role": "Frontend Developer",
+          "tech_stack": [
+            "Next.js",
+            "Strapi CMS",
+            "REST APIs",
+            "Figma"
+          ],
+          "bullets": [
+            "Developed responsive web pages using Next.js from Figma designs.",
+            "Created reusable frontend components and integrated Strapi CMS APIs.",
+            "Built dynamic CMS-driven pages and enhanced existing frontend functionality.",
+            "Optimized UI performance and resolved frontend issues."
+          ]
+        }
+      ]
+    }
+  ],
+  "personal_projects": [],
+  "education": [
+    {
+      "institution": "CGC Landran Mohali",
+      "degree": "Bachelor of Technology",
+      "duration": "2020 - 2024",
+      "score": "CGPA: 7.72/10.00"
+    },
+    {
+      "institution": "TSSMSS School Ludhiana",
+      "degree": "PSEB 12th",
+      "duration": "2020",
+      "score": "95.1%"
+    },
+    {
+      "institution": "TSSMSS School Ludhiana",
+      "degree": "PSEB 10th",
+      "duration": "2018",
+      "score": "96.3%"
+    }
+  ],
+  "achievements": [
+    "Successfully progressed from Junior React Frontend Developer to contributing across Python (Odoo ERP), Next.js, and Strapi while expanding expertise in both frontend and backend development.",
+    "Contributed to the successful delivery of multiple enterprise client projects involving React.js, Python, Odoo ERP, Next.js, and Strapi.",
+    "Built responsive web applications, integrated REST APIs, customized Odoo ERP modules, and developed CMS-driven solutions using Next.js and Strapi."
+  ]
+}

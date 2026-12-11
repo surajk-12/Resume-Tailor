@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>One-Click Resume Tailor</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%237c3aed'/><text x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='14' font-weight='bold' fill='white'>RT</text></svg>" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="ambient-glow" aria-hidden="true"></div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">RT</div>
+        <div>
+          <h1 class="brand-title">One-Click Resume Tailor</h1>
+          <p class="brand-subtitle">ATS &amp; AI-Training / RLHF Rubric Optimizer</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="source-pill" title="Single source of truth">
+          <span class="dot"></span>
+          data/master_resume.json
+        </span>
+        <button id="view-master-btn" type="button" class="btn-secondary">
+          Inspect Master JSON
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Column: Job Description Input -->
+    <section class="panel input-panel">
+      <div class="panel-header">
+        <h2>Target Role Input</h2>
+        <span class="badge-subtle">Zero-Hallucination Mode</span>
+      </div>
+
+      <form id="tailor-form" novalidate>
+        <div class="field-group">
+          <label for="company-name">Company / Platform &amp; Role <span class="optional">(optional)</span></label>
+          <input
+            id="company-name"
+            name="company_name"
+            type="text"
+            placeholder="e.g., Mercor - React AI Trainer"
+            autocomplete="off"
+          />
+          <p class="field-hint">Used for the saved file name: <code>output/Resume_&lt;Company&gt;_&lt;Date&gt;.pdf</code></p>
+        </div>
+
+        <div class="field-group">
+          <label for="jd-url">Job Description URL <span class="optional">(optional)</span></label>
+          <input
+            id="jd-url"
+            name="jd_url"
+            type="url"
+            placeholder="https://work.mercor.com/jobs/..."
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="divider-or"><span>or paste raw JD directly</span></div>
+
+        <div class="field-group">
+          <div class="label-row">
+            <label for="jd-text">Job Description Text</label>
+            <button id="clear-jd-btn" type="button" class="link-btn">Clear</button>
+          </div>
+          <textarea
+            id="jd-text"
+            name="jd_text"
+            rows="12"
+            placeholder="Paste the full job description, tech stack, and RLHF/code-review rubric here. If a URL blocks scraping, paste the text here instead."
+          ></textarea>
+        </div>
+
+        <button id="submit-btn" type="submit" class="btn-primary">
+          <span class="btn-label">Tailor &amp; Generate PDF</span>
+          <span class="btn-spinner" hidden></span>
+        </button>
+
+        <div id="loading-status" class="loading-status" hidden>
+          <div class="progress-bar"><div class="progress-fill"></div></div>
+          <p id="loading-step-text">Analyzing job description and grounding against master resume...</p>
+        </div>
+      </form>
+    </section>
+
+    <!-- Right Column: Stack, Results & Preview -->
+    <section class="panel output-panel">
+      <div id="history-stack-section" class="history-stack" hidden>
+        <div class="history-stack-header">
+          <div class="history-title-wrap">
+            <h3>Tailored Stack</h3>
+            <span id="history-count-badge" class="badge-subtle">0 saved</span>
+          </div>
+          <span class="history-hint">Select any version to preview or download</span>
+        </div>
+        <div id="history-stack-list" class="history-stack-list"></div>
+      </div>
+
+      <div id="empty-state" class="empty-state">
+        <div class="empty-icon" aria-hidden="true">&#10022;</div>
+        <h3>Ready to Tailor</h3>
+        <p>
+          Paste a JD URL or raw job description on the left. Gemini will reframe and prioritize your
+          verified experience from <code>data/master_resume.json</code>, score keyword alignment, and
+          export a single-page ATS PDF.
+        </p>
+        <ul class="guardrails-list">
+          <li>No invented companies, dates, titles, or technologies</li>
+          <li>Single-column ATS template rendered via headless Chromium</li>
+          <li>Auto-saved locally to <code>output/</code></li>
+        </ul>
+      </div>
+
+      <div id="results-view" class="results-view" hidden>
+        <div class="results-header">
+          <div class="score-card">
+            <div class="score-ring" id="score-ring">
+              <span id="score-value">0%</span>
+            </div>
+            <div>
+              <div class="score-title">ATS Keyword Match</div>
+              <div id="result-meta" class="score-meta"></div>
+            </div>
+          </div>
+
+          <div class="download-group">
+            <div id="saved-path-pill" class="saved-pill"></div>
+            <a id="open-pdf-btn" href="#" target="_blank" rel="noopener" class="btn-secondary">
+              Open PDF
+            </a>
+            <a id="download-pdf-btn" href="#" class="btn-download" download>
+              Download PDF
+            </a>
+          </div>
+        </div>
+
+        <div class="keywords-grid">
+          <div class="keyword-box">
+            <h4>Matched Keywords</h4>
+            <div id="matched-keywords" class="chip-list"></div>
+          </div>
+          <div class="keyword-box">
+            <h4>Missing from Master Resume <span class="never-added">(never fabricated)</span></h4>
+            <div id="missing-keywords" class="chip-list"></div>
+          </div>
+        </div>
+
+        <div class="notes-box" id="notes-box">
+          <h4>Tailoring Rationale</h4>
+          <ul id="tailoring-notes"></ul>
+        </div>
+
+        <div class="preview-shell">
+          <div class="preview-bar">
+            <span>Tailored Content Preview</span>
+            <span class="preview-tag">Single-Page ATS Layout</span>
+          </div>
+          <div id="resume-preview" class="resume-preview"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Master Resume Modal -->
+  <dialog id="master-modal" class="modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>data/master_resume.json</h3>
+        <button id="close-modal-btn" type="button" class="btn-secondary">Close</button>
+      </div>
+      <pre id="master-json-pre" class="json-viewer"></pre>
+    </div>
+  </dialog>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

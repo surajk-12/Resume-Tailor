@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ resume.basics.name }} - Resume</title>
+  <style>
+    @page {
+      size: letter;
+      margin: 0.45in 0.48in;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --font-main: 'Inter', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, Helvetica, sans-serif;
+      --text-primary: #111827;
+      --text-secondary: #374151;
+      --text-muted: #4b5563;
+      --accent-link: #1d4ed8;
+      --border-color: #1f2937;
+      --base-size: 9.5pt;
+      --line-height: 1.32;
+      --section-gap: 8pt;
+      --item-gap: 5.5pt;
+      --bullet-gap: 1.8pt;
+    }
+
+    body[data-density="1"] {
+      --base-size: 9pt;
+      --line-height: 1.27;
+      --section-gap: 6pt;
+      --item-gap: 4.2pt;
+      --bullet-gap: 1.4pt;
+    }
+
+    body[data-density="2"] {
+      --base-size: 8.6pt;
+      --line-height: 1.23;
+      --section-gap: 4.8pt;
+      --item-gap: 3.2pt;
+      --bullet-gap: 1pt;
+    }
+
+    body[data-density="3"] {
+      --base-size: 8.2pt;
+      --line-height: 1.19;
+      --section-gap: 3.8pt;
+      --item-gap: 2.6pt;
+      --bullet-gap: 0.75pt;
+    }
+
+    html, body {
+      font-family: var(--font-main);
+      font-size: var(--base-size);
+      line-height: var(--line-height);
+      color: var(--text-primary);
+      background: #ffffff;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    a {
+      color: var(--accent-link);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    /* Header */
+    .resume-header {
+      text-align: center;
+      margin-bottom: var(--section-gap);
+      padding-bottom: 5pt;
+      border-bottom: 1.25pt solid var(--border-color);
+    }
+
+    .candidate-name {
+      font-size: 18pt;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #030712;
+      line-height: 1.15;
+    }
+
+    .candidate-title {
+      font-size: 9.8pt;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-top: 1.5pt;
+    }
+
+    .contact-line {
+      margin-top: 3.5pt;
+      font-size: 8.6pt;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .contact-line .sep {
+      margin: 0 4.5pt;
+      color: #9ca3af;
+    }
+
+    /* Sections */
+    .section {
+      margin-bottom: var(--section-gap);
+    }
+
+    .section:last-child {
+      margin-bottom: 0;
+    }
+
+    .section-title {
+      font-size: 9.6pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #030712;
+      border-bottom: 0.75pt solid #d1d5db;
+      padding-bottom: 1.5pt;
+      margin-bottom: 4pt;
+    }
+
+    .summary-text {
+      color: var(--text-secondary);
+      text-align: left;
+    }
+
+    /* Skills */
+    .skills-list {
+      list-style: none;
+    }
+
+    .skill-row {
+      margin-bottom: 1.6pt;
+      color: var(--text-secondary);
+    }
+
+    .skill-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .skill-category {
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    /* Experience & Projects */
+    .entry {
+      margin-bottom: var(--item-gap);
+    }
+
+    .entry:last-child {
+      margin-bottom: 0;
+    }
+
+    .work-project {
+      margin-top: 4pt;
+      margin-bottom: var(--item-gap);
+    }
+
+    .work-project:last-child {
+      margin-bottom: 0;
+    }
+
+    .entry-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10pt;
+    }
+
+    .entry-primary {
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .entry-secondary {
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .entry-meta {
+      font-size: 8.6pt;
+      color: var(--text-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .bullet-list {
+      margin-top: 2pt;
+      padding-left: 13pt;
+    }
+
+    .bullet-list li {
+      margin-bottom: var(--bullet-gap);
+      color: var(--text-secondary);
+    }
+
+    .bullet-list li:last-child {
+      margin-bottom: 0;
+    }
+
+    .tech-stack {
+      font-size: 8.6pt;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    .edu-highlights {
+      font-size: 8.7pt;
+      color: var(--text-muted);
+      margin-top: 1pt;
+    }
+  </style>
+</head>
+<body>
+  {% set basics = resume.basics or {} %}
+  {% set links = basics.links or {} %}
+
+  <header class="resume-header">
+    <h1 class="candidate-name">{{ basics.name }}</h1>
+    {% if basics.title %}
+      <div class="candidate-title">{{ basics.title }}</div>
+    {% endif %}
+    <div class="contact-line">
+      {% if basics.location %}<span>{{ basics.location }}</span>{% endif %}
+      {% if basics.phone %}
+        {% if basics.location %}<span class="sep">|</span>{% endif %}
+        <span>{{ basics.phone }}</span>
+      {% endif %}
+      {% if basics.email %}
+        <span class="sep">|</span>
+        <a href="mailto:{{ basics.email }}">{{ basics.email }}</a>
+      {% endif %}
+      {% if links.linkedin %}
+        <span class="sep">|</span>
+        <a href="{{ links.linkedin }}">{{ links.linkedin | replace('https://www.', '') | replace('https://', '') | replace('http://', '') }}</a>
+      {% endif %}
+      {% if links.github %}
+        <span class="sep">|</span>
+        <a href="{{ links.github }}">{{ links.github | replace('https://', '') | replace('http://', '') }}</a>
+      {% endif %}
+      {% if links.portfolio %}
+        <span class="sep">|</span>
+        <a href="{{ links.portfolio }}">{{ links.portfolio | replace('https://', '') | replace('http://', '') }}</a>
+      {% endif %}
+    </div>
+  </header>
+
+  {% if resume.summary %}
+  <section class="section">
+    <h2 class="section-title">Summary</h2>
+    <p class="summary-text">{{ resume.summary }}</p>
+  </section>
+  {% endif %}
+
+  {% if resume.skill_groups %}
+  <section class="section">
+    <h2 class="section-title">Technical Skills</h2>
+    <ul class="skills-list">
+      {% for group in resume.skill_groups %}
+      <li class="skill-row">
+        <span class="skill-category">{{ group.category }}:</span>
+        <span>{{ group.skills | join(', ') }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if resume.experiences %}
+  <section class="section">
+    <h2 class="section-title">Experience</h2>
+    {% for exp in resume.experiences %}
+    <article class="entry">
+      <div class="entry-header">
+        <div>
+          <span class="entry-primary">{{ exp.role }}</span>
+          <span class="entry-secondary"> &mdash; {{ exp.company }}</span>
+        </div>
+        <div class="entry-meta">
+          {% if exp.location %}{{ exp.location }} &middot; {% endif %}{{ exp.duration or (exp.start_date ~ ' – ' ~ exp.end_date) }}
+        </div>
+      </div>
+
+      {% if exp.bullets %}
+      <ul class="bullet-list">
+        {% for bullet in exp.bullets %}
+        <li>{{ bullet }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+
+      {% if exp.projects %}
+        {% for wp in exp.projects %}
+        <div class="work-project">
+          <div class="entry-header">
+            <div>
+              <span class="entry-primary">{{ wp.name }}</span>
+              {% if wp.role %}<span class="entry-secondary"> ({{ wp.role }})</span>{% endif %}
+            </div>
+            {% if wp.tech_stack %}
+            <div class="entry-meta">{{ wp.tech_stack | join(', ') }}</div>
+            {% endif %}
+          </div>
+          {% if wp.bullets %}
+          <ul class="bullet-list">
+            {% for bullet in wp.bullets %}
+            <li>{{ bullet }}</li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+        </div>
+        {% endfor %}
+      {% endif %}
+    </article>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if resume.projects %}
+  <section class="section">
+    <h2 class="section-title">Projects</h2>
+    {% for proj in resume.projects %}
+    <article class="entry">
+      <div class="entry-header">
+        <div>
+          <span class="entry-primary">{{ proj.name }}</span>
+          {% if proj.tech_stack %}
+          <span class="tech-stack"> ({{ proj.tech_stack | join(', ') }})</span>
+          {% endif %}
+        </div>
+        <div class="entry-meta">
+          {% if proj.link %}
+            <a href="{{ proj.link }}">{{ proj.link | replace('https://', '') | replace('http://', '') }}</a>
+          {% endif %}
+          {% if proj.link and proj.date %} &middot; {% endif %}
+          {% if proj.date %}{{ proj.date }}{% endif %}
+        </div>
+      </div>
+      {% if proj.bullets %}
+      <ul class="bullet-list">
+        {% for bullet in proj.bullets %}
+        <li>{{ bullet }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if resume.achievements %}
+  <section class="section">
+    <h2 class="section-title">Key Achievements</h2>
+    <ul class="bullet-list">
+      {% for ach in resume.achievements %}
+      <li>{{ ach }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if resume.education %}
+  <section class="section">
+    <h2 class="section-title">Education</h2>
+    {% for edu in resume.education %}
+    <article class="entry">
+      <div class="entry-header">
+        <div>
+          <span class="entry-primary">{{ edu.degree }}</span>
+          <span class="entry-secondary"> &mdash; {{ edu.institution }}</span>
+          {% if edu.score %}<span class="tech-stack"> &middot; {{ edu.score }}</span>{% endif %}
+        </div>
+        <div class="entry-meta">
+          {% if edu.location %}{{ edu.location }} &middot; {% endif %}{{ edu.duration or edu.graduation_date }}
+        </div>
+      </div>
+      {% if edu.highlights %}
+      <div class="edu-highlights">{{ edu.highlights | join(' | ') }}</div>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </section>
+  {% endif %}
+</body>
+</html>
